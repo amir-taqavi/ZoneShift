@@ -1,0 +1,152 @@
+<Window x:Class="ZoneShift.Windows.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:ZoneShift.Windows.Controls"
+        Title="ZoneShift"
+        Width="900" Height="620"
+        MinWidth="820" MinHeight="520"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource AmbientBackdrop}"
+        Foreground="{StaticResource TextPrimary}"
+        FontFamily="Segoe UI Variable Text, Segoe UI">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Top Floating Glass Toolbar -->
+        <Grid Grid.Row="0" Margin="20,14,20,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="ZoneShift" FontSize="19" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" />
+                <Border Background="#240A84FF" BorderBrush="#440A84FF" BorderThickness="1" CornerRadius="10" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="Windows" FontSize="11" FontWeight="SemiBold" Foreground="#7CC4FF" />
+                </Border>
+            </StackPanel>
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                <Button x:Name="AutoWatchBtn" Style="{StaticResource GlassButton}" Margin="0,0,8,0" Click="AutoWatchBtn_Click"
+                        ToolTip="Automatically relaunch configured apps with their assigned time zone whenever opened normally">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="AutoWatchDot" Text="●" Margin="0,0,6,0" Foreground="#8E9BB3" />
+                        <TextBlock Text="Auto-Watch" />
+                    </StackPanel>
+                </Button>
+
+                <Button x:Name="WidgetBtn" Style="{StaticResource GlassButton}" Margin="0,0,8,0" Click="WidgetBtn_Click"
+                        ToolTip="Toggle interactive Desktop Glass Widget">
+                    <TextBlock x:Name="WidgetBtnText" Text="Widget" />
+                </Button>
+
+                <Button x:Name="ResetMenuBtn" Style="{StaticResource GlassButton}" Margin="0,0,8,0" Click="ResetMenuBtn_Click"
+                        ToolTip="Pause overrides or zero out everything back to Windows system time">
+                    <TextBlock Text="↺ Reset ▾" />
+                    <Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Pause All &amp; Restore Running Apps" Click="PauseAll_Click" />
+                            <Separator />
+                            <MenuItem Header="Zero Out &amp; Reset Everything..." Foreground="#FF6B6B" Click="ZeroOutAll_Click" />
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
+
+                <Button Style="{StaticResource GlassButton}" Margin="0,0,8,0" Click="SettingsBtn_Click" ToolTip="Settings &amp; Verification Self-Test">
+                    <TextBlock Text="⚙ Settings" />
+                </Button>
+
+                <Button Style="{StaticResource GlassProminentButton}" Click="AddAppBtn_Click">
+                    <TextBlock Text="+ Add App" />
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- Hero PC System Clock Card -->
+        <Border Grid.Row="1" Margin="20,4,20,12" Padding="20,16"
+                Background="{StaticResource GlassCardBg}"
+                BorderBrush="{StaticResource GlassCardBorder}"
+                BorderThickness="1" CornerRadius="22">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <controls:AnalogClockControl x:Name="SystemAnalogClock" Width="56" Height="56" Margin="0,0,18,0" />
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                        <TextBlock Text="Windows System Clock" FontSize="16" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" />
+                        <Border Background="#2822C55E" BorderBrush="#4422C55E" BorderThickness="1" CornerRadius="10" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="✓ Untouched" FontSize="11" FontWeight="SemiBold" Foreground="#4ADE80" />
+                        </Border>
+                    </StackPanel>
+                    <TextBlock x:Name="SystemMetaText" FontSize="12.5" Foreground="{StaticResource TextSecondary}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Background="#22FFFFFF" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="16" Padding="14,7" Margin="0,0,16,0" VerticalAlignment="Center">
+                        <StackPanel HorizontalAlignment="Right">
+                            <TextBlock x:Name="ShiftedCountText" FontSize="11.5" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Right" />
+                            <TextBlock x:Name="RuleCountText" FontSize="10.5" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" />
+                        </StackPanel>
+                    </Border>
+                    <TextBlock x:Name="SystemTimeText" FontSize="30" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Search Filter -->
+        <Border x:Name="SearchBarBorder" Grid.Row="2" Margin="20,0,20,10" Padding="14,8"
+                Background="#1DFFFFFF" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="16" Visibility="Collapsed">
+            <Grid>
+                <TextBox x:Name="SearchBox" Background="Transparent" BorderThickness="0" Foreground="White"
+                         CaretBrush="White" FontSize="13" TextChanged="SearchBox_TextChanged" />
+                <TextBlock x:Name="SearchPlaceholder" Text="Filter apps or time zones..." Foreground="{StaticResource TextSecondary}"
+                           FontSize="13" IsHitTestVisible="False" VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+
+        <!-- App Rules List / Empty State -->
+        <Grid Grid.Row="3">
+            <ScrollViewer x:Name="RulesScroll" VerticalScrollBarVisibility="Auto" Padding="20,0,20,66">
+                <StackPanel x:Name="RulesPanel" />
+            </ScrollViewer>
+
+            <Border x:Name="EmptyStateCard" Margin="20,0,20,20" Padding="28"
+                    Background="{StaticResource GlassCardBg}" BorderBrush="{StaticResource GlassCardBorder}"
+                    BorderThickness="1" CornerRadius="24" Visibility="Collapsed">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <TextBlock Text="🕒" FontSize="44" HorizontalAlignment="Center" Margin="0,0,0,10" />
+                    <TextBlock Text="Different Time Zones, Per App" FontSize="22" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" />
+                    <TextBlock Text="Run Telegram on US time, Chrome on Europe time, and other apps on Dubai or Tehran time — while Windows stays completely untouched."
+                               FontSize="13" Foreground="{StaticResource TextSecondary}" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="480" Margin="0,8,0,18" />
+                    <Button Style="{StaticResource GlassProminentButton}" Content="+ Add Your First App" Padding="18,10" FontSize="14"
+                            HorizontalAlignment="Center" Click="AddAppBtn_Click" />
+                    <TextBlock x:Name="QuickAddHeading" Text="Quick Add Detected Apps" FontSize="11.5" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Center" Margin="0,20,0,8" Visibility="Collapsed" />
+                    <WrapPanel x:Name="QuickAddPanel" HorizontalAlignment="Center" />
+                </StackPanel>
+            </Border>
+
+            <!-- Floating Toast Banner -->
+            <Border x:Name="BannerBorder" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="24,0,24,18"
+                    Padding="16,9" CornerRadius="18" Background="#DC162238" BorderBrush="#44FFFFFF" BorderThickness="1" Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="BannerIcon" Text="✓" FontWeight="Bold" Margin="0,0,8,0" Foreground="#4ADE80" VerticalAlignment="Center" />
+                    <TextBlock x:Name="BannerText" Foreground="White" FontSize="12.5" VerticalAlignment="Center" MaxWidth="560" TextTrimming="CharacterEllipsis" />
+                    <Button Content="✕" Background="Transparent" BorderThickness="0" Foreground="#A6B4CC" Margin="12,0,0,0"
+                            Cursor="Hand" Click="DismissBanner_Click" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

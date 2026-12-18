@@ -1,0 +1,51 @@
+name: Build Windows Edition
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'windows/**'
+      - '.github/workflows/build-windows.yml'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional GitHub Release tag to attach ZoneShift-Windows-x64.zip (e.g. v1.0.0)'
+        required: false
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build Hook DLL, Verify TimeZone Injection, and Publish Windows Bundle
+        shell: pwsh
+        run: |
+          ./windows/scripts/build_windows.ps1
+
+      - name: Upload Windows Release Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZoneShift-Windows-x64
+          path: windows/build/ZoneShift-Windows-x64.zip
+
+      - name: Attach Windows Zip to GitHub Release
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ github.event.inputs.release_tag }}"
+          if ([string]::IsNullOrWhiteSpace($tag)) { $tag = "v1.0.0" }
+          gh release upload $tag windows/build/ZoneShift-Windows-x64.zip --clobber

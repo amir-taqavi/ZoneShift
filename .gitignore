@@ -6,3 +6,7 @@ DerivedData/
 *.xcodeproj
 *.xcworkspace
 xcuserdata/
+windows/build/
+windows/**/bin/
+windows/**/obj/
+*.user

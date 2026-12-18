@@ -1,0 +1,91 @@
+<Window x:Class="ZoneShift.Windows.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Settings &amp; Diagnostics"
+        Width="560" Height="620"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource AmbientBackdrop}"
+        Foreground="{StaticResource TextPrimary}"
+        FontFamily="Segoe UI Variable Text, Segoe UI">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,14">
+            <TextBlock Text="Settings &amp; Diagnostics" FontSize="17" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" />
+            <Button Style="{StaticResource GlassProminentButton}" Content="Done" HorizontalAlignment="Right" IsDefault="True" Click="Done_Click" />
+        </Grid>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <!-- General -->
+                <Border Padding="14" CornerRadius="16" Background="{StaticResource GlassCardBg}" BorderBrush="{StaticResource GlassCardBorder}" BorderThickness="1" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="GENERAL" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,10" />
+                        <Grid Margin="0,0,0,10">
+                            <TextBlock Text="Auto-Watch Mode (relaunch configured apps when opened normally)" VerticalAlignment="Center" FontSize="12.5" />
+                            <CheckBox x:Name="AutoWatchToggle" Style="{StaticResource GlassToggleSwitch}" HorizontalAlignment="Right" Click="AutoWatchToggle_Click" />
+                        </Grid>
+                        <Grid Margin="0,0,0,10">
+                            <TextBlock Text="Use 24-Hour Clock Display" VerticalAlignment="Center" FontSize="12.5" />
+                            <CheckBox x:Name="Clock24Toggle" Style="{StaticResource GlassToggleSwitch}" HorizontalAlignment="Right" Click="Clock24Toggle_Click" />
+                        </Grid>
+                        <Grid>
+                            <TextBlock Text="Launch ZoneShift at Windows Startup" VerticalAlignment="Center" FontSize="12.5" />
+                            <CheckBox x:Name="StartupToggle" Style="{StaticResource GlassToggleSwitch}" HorizontalAlignment="Right" Click="StartupToggle_Click" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Desktop Widget -->
+                <Border Padding="14" CornerRadius="16" Background="{StaticResource GlassCardBg}" BorderBrush="{StaticResource GlassCardBorder}" BorderThickness="1" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="DESKTOP WIDGET" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,10" />
+                        <Grid Margin="0,0,0,10">
+                            <TextBlock Text="Show Desktop Glass Widget" VerticalAlignment="Center" FontSize="12.5" />
+                            <CheckBox x:Name="WidgetToggle" Style="{StaticResource GlassToggleSwitch}" HorizontalAlignment="Right" Click="WidgetToggle_Click" />
+                        </Grid>
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="PinDesktopBtn" Style="{StaticResource GlassButton}" Content="Pin to Desktop" Margin="0,0,8,0" Click="PinDesktop_Click" />
+                            <Button x:Name="PinFloatBtn" Style="{StaticResource GlassButton}" Content="Float on Top" Margin="0,0,16,0" Click="PinFloat_Click" />
+                            <Button x:Name="SizeCompactBtn" Style="{StaticResource GlassButton}" Content="Compact" Margin="0,0,8,0" Click="SizeCompact_Click" />
+                            <Button x:Name="SizeExpandedBtn" Style="{StaticResource GlassButton}" Content="Expanded" Click="SizeExpanded_Click" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Self-Test -->
+                <Border Padding="14" CornerRadius="16" Background="{StaticResource GlassCardBg}" BorderBrush="{StaticResource GlassCardBorder}" BorderThickness="1" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="WIN32 TIME ZONE HOOK VERIFICATION" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,8" />
+                        <Grid Margin="0,0,0,8">
+                            <TextBlock x:Name="HookStatusText" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource TextSecondary}" />
+                            <Button x:Name="RunTestBtn" Style="{StaticResource GlassProminentButton}" Content="Run Live Test (US Eastern)" HorizontalAlignment="Right" Click="RunTest_Click" />
+                        </Grid>
+                        <TextBlock x:Name="TestResultText" FontFamily="Consolas" FontSize="11.5" Foreground="#4ADE80" TextWrapping="Wrap" Visibility="Collapsed" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Reset & Restore -->
+                <Border Padding="14" CornerRadius="16" Background="{StaticResource GlassCardBg}" BorderBrush="{StaticResource GlassCardBorder}" BorderThickness="1" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="RESET &amp; RESTORE" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,10" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <Button Style="{StaticResource GlassButton}" Content="Pause All &amp; Restore Running Apps" Margin="0,0,8,0" Click="PauseAll_Click" />
+                            <Button Style="{StaticResource GlassDangerButton}" Content="Zero Out Everything" Click="ZeroOut_Click" />
+                        </StackPanel>
+                        <Button Style="{StaticResource GlassButton}" Content="Open Config Folder in Explorer" HorizontalAlignment="Left" Click="OpenConfig_Click" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Notes -->
+                <Border Padding="14" CornerRadius="16" Background="#16FFFFFF" BorderBrush="#26FFFFFF" BorderThickness="1">
+                    <TextBlock TextWrapping="Wrap" FontSize="11.5" Foreground="{StaticResource TextSecondary}"
+                               Text="• Windows system clock is never modified.&#x0a;• Full Mode uses ZoneShiftHook.dll (MinHook) to redirect Win32 time zone APIs inside the target app only, plus sets the TZ env var.&#x0a;• Because ZoneShiftHook.dll is unsigned open-source code, Windows Defender may show a false positive on first run.&#x0a;• Sandboxed Microsoft Store (UWP) apps or elevated admin processes may block user-mode DLL hooks." />
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Window>

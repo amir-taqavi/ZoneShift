@@ -1,0 +1,45 @@
+$ErrorActionPreference = "Stop"
+
+$Root = Split-Path -Parent $PSScriptRoot
+$HookSrc = Join-Path $Root "ZoneShiftHook"
+$HookBuild = Join-Path $Root "build\hook"
+$AppProj = Join-Path $Root "ZoneShift.Windows\ZoneShift.Windows.csproj"
+$DistDir = Join-Path $Root "build\ZoneShift-Windows-x64"
+$ZipPath = Join-Path $Root "build\ZoneShift-Windows-x64.zip"
+
+Write-Host "==> 1/4 Building ZoneShiftHook.dll (C++20 x64 Release)..."
+cmake -S $HookSrc -B $HookBuild -A x64
+cmake --build $HookBuild --config Release
+
+Write-Host "==> 2/4 Running automated Win32 timezone injection verification..."
+$VerifyExe = Join-Path $HookBuild "Release\tz_verify.exe"
+$InjectExe = Join-Path $HookBuild "Release\tz_inject_test.exe"
+$HookDll   = Join-Path $HookBuild "Release\ZoneShiftHook.dll"
+
+$BaseOut = & $VerifyExe
+$NyOut   = & $InjectExe $VerifyExe $HookDll "Eastern Standard Time"
+$IrOut   = & $InjectExe $VerifyExe $HookDll "Iran Standard Time"
+$AeOut   = & $InjectExe $VerifyExe $HookDll "Arabian Standard Time"
+
+Write-Host "    System : $BaseOut"
+Write-Host "    US East: $NyOut"
+Write-Host "    Tehran : $IrOut"
+Write-Host "    Dubai  : $AeOut"
+
+if ($NyOut -notmatch "TZ_KEY=Eastern Standard Time") { throw "US Eastern hook verification failed!" }
+if ($IrOut -notmatch "TZ_KEY=Iran Standard Time")    { throw "Iran Standard Time hook verification failed!" }
+if ($AeOut -notmatch "TZ_KEY=Arabian Standard Time") { throw "Arabian Standard Time hook verification failed!" }
+
+Write-Host "==> 3/4 Publishing ZoneShift.Windows (.NET 8 self-contained win-x64)..."
+if (Test-Path $DistDir) { Remove-Item -Recurse -Force $DistDir }
+dotnet publish $AppProj -c Release -r win-x64 --self-contained true -o $DistDir
+
+Copy-Item $HookDll   $DistDir -Force
+Copy-Item $VerifyExe $DistDir -Force
+Copy-Item $InjectExe $DistDir -Force
+
+Write-Host "==> 4/4 Packaging $ZipPath..."
+if (Test-Path $ZipPath) { Remove-Item -Force $ZipPath }
+Compress-Archive -Path "$DistDir\*" -DestinationPath $ZipPath
+
+Write-Host "==> Done! Windows release bundle ready at: $ZipPath"

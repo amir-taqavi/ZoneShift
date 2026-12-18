@@ -15,13 +15,24 @@ FetchContent_Declare(
     GIT_REPOSITORY https://github.com/TsudaKageyu/minhook.git
     GIT_TAG v1.3.3
 )
-FetchContent_MakeAvailable(minhook)
+FetchContent_GetProperties(minhook)
+if(NOT minhook_POPULATED)
+    FetchContent_Populate(minhook)
+endif()
+
+add_library(minhook_static STATIC
+    ${minhook_SOURCE_DIR}/src/buffer.c
+    ${minhook_SOURCE_DIR}/src/hook.c
+    ${minhook_SOURCE_DIR}/src/trampoline.c
+    ${minhook_SOURCE_DIR}/src/hde/hde64.c
+)
+target_include_directories(minhook_static PUBLIC ${minhook_SOURCE_DIR}/include)
 
 add_library(ZoneShiftHook SHARED
     src/hook_main.cpp
 )
 
-target_link_libraries(ZoneShiftHook PRIVATE minhook advapi32)
+target_link_libraries(ZoneShiftHook PRIVATE minhook_static advapi32)
 target_compile_definitions(ZoneShiftHook PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
 
 # Standalone verification executable used in CI to verify real Win32 timezone injection

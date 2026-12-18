@@ -9,7 +9,9 @@ $ZipPath = Join-Path $Root "build\ZoneShift-Windows-x64.zip"
 
 Write-Host "==> 1/4 Building ZoneShiftHook.dll (C++20 x64 Release)..."
 cmake -S $HookSrc -B $HookBuild -A x64
+if ($LASTEXITCODE -ne 0) { throw "CMake configure failed!" }
 cmake --build $HookBuild --config Release
+if ($LASTEXITCODE -ne 0) { throw "CMake build failed!" }
 
 Write-Host "==> 2/4 Running automated Win32 timezone injection verification..."
 $VerifyExe = Join-Path $HookBuild "Release\tz_verify.exe"
@@ -33,6 +35,7 @@ if ($AeOut -notmatch "TZ_KEY=Arabian Standard Time") { throw "Arabian Standard T
 Write-Host "==> 3/4 Publishing ZoneShift.Windows (.NET 8 self-contained win-x64)..."
 if (Test-Path $DistDir) { Remove-Item -Recurse -Force $DistDir }
 dotnet publish $AppProj -c Release -r win-x64 --self-contained true -o $DistDir
+if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed!" }
 
 Copy-Item $HookDll   $DistDir -Force
 Copy-Item $VerifyExe $DistDir -Force

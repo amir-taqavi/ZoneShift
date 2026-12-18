@@ -98,9 +98,11 @@ struct RuleRowView: View {
                             Text(TimeZoneEntry.entry(for: rule.timeZoneIdentifier).displayLabel)
                                 .font(.subheadline.weight(.medium))
                                 .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
                             Text(TimeZoneEntry.utcOffsetString(for: rule.timeZoneIdentifier, at: now))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: true, vertical: false)
                             Image(systemName: "chevron.up.chevron.down")
                                 .font(.system(size: 9, weight: .semibold))
                                 .foregroundStyle(.secondary)
@@ -110,10 +112,12 @@ struct RuleRowView: View {
                         .liquidGlassCapsule(interactive: true)
                     }
                     .buttonStyle(.plain)
+                    .layoutPriority(1)
 
                     Text(TimeZoneEntry.relativeOffsetToSystem(for: rule.timeZoneIdentifier, at: now))
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
 
                 if rule.isAppleCalendar {

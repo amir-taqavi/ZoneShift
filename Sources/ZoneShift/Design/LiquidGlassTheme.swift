@@ -331,3 +331,13 @@ struct AdaptiveGlassGroup<Content: View>: View {
         }
     }
 }
+
+struct TransparentWindowToolbarModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 15.0, *) {
+            content.toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        } else {
+            content
+        }
+    }
+}

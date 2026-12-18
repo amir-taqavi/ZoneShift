@@ -131,7 +131,8 @@ struct MainWindowView: View {
             .animation(.snappy(duration: 0.28), value: store.bannerMessage)
             .animation(.snappy(duration: 0.28), value: store.config.rules.count)
         }
-        .frame(minWidth: 780, minHeight: 520)
+        .frame(minWidth: 820, minHeight: 540)
+        .modifier(TransparentWindowToolbarModifier())
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Toggle(isOn: $store.config.globalAutoWatch) {

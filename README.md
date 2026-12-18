@@ -14,6 +14,9 @@
       <img src="https://img.shields.io/badge/License-MIT-22c55e?style=flat-square" alt="MIT License" />
     </a>
   </p>
+
+  <br />
+  <img src="assets/screenshot.png" width="820" alt="ZoneShift macOS Liquid Glass Interface" />
 </div>
 
 ---

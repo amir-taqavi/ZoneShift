@@ -54,12 +54,21 @@ int wmain(int argc, wchar_t* argv[]) {
         return 5;
     }
 
-    WaitForSingleObject(hThread, 5000);
+    DWORD waitRes = WaitForSingleObject(hThread, 15000);
+    DWORD remoteModule = 0;
+    GetExitCodeThread(hThread, &remoteModule);
     CloseHandle(hThread);
     VirtualFreeEx(pi.hProcess, remoteMem, 0, MEM_RELEASE);
+    if (waitRes != WAIT_OBJECT_0 || remoteModule == 0) {
+        fwprintf(stderr, L"LoadLibraryW failed in target (wait=%lu, hModule=%lu)\n", waitRes, remoteModule);
+        TerminateProcess(pi.hProcess, 6);
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+        return 6;
+    }
 
     ResumeThread(pi.hThread);
-    WaitForSingleObject(pi.hProcess, 10000);
+    WaitForSingleObject(pi.hProcess, 15000);
 
     DWORD exitCode = 0;
     GetExitCodeProcess(pi.hProcess, &exitCode);

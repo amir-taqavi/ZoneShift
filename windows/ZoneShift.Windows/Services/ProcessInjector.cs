@@ -191,7 +191,7 @@ public static class ProcessInjector
 
                     try
                     {
-                        WaitForSingleObject(hRemoteThread, 6000);
+                        WaitForSingleObject(hRemoteThread, 15000);
                     }
                     finally
                     {

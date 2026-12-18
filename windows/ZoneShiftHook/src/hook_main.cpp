@@ -20,6 +20,22 @@ FnGetLocalTime g_origGetLocalTime = nullptr;
 FnSystemTimeToTzSpecificLocalTime g_origSystemTimeToTzSpecificLocalTime = nullptr;
 FnTzSpecificLocalTimeToSystemTime g_origTzSpecificLocalTimeToSystemTime = nullptr;
 
+thread_local bool g_inHook = false;
+
+struct HookGuard {
+    bool active;
+    HookGuard() : active(!g_inHook) {
+        if (active) {
+            g_inHook = true;
+        }
+    }
+    ~HookGuard() {
+        if (active) {
+            g_inHook = false;
+        }
+    }
+};
+
 INIT_ONCE g_tzInitOnce = INIT_ONCE_STATIC_INIT;
 bool g_hasTargetTZ = false;
 DYNAMIC_TIME_ZONE_INFORMATION g_targetDTZI = {};
@@ -91,10 +107,14 @@ DWORD ComputeCurrentDstState(const TIME_ZONE_INFORMATION& tzi) {
     SystemTimeToFileTime(&utc, &ftUtc);
     SystemTimeToFileTime(&local, &ftLocal);
 
-    ULARGE_INTEGER uUtc = { ftUtc.dwLowDateTime, ftUtc.dwHighDateTime };
-    ULARGE_INTEGER uLocal = { ftLocal.dwLowDateTime, ftLocal.dwHighDateTime };
+    ULARGE_INTEGER uUtc = {};
+    uUtc.LowPart = ftUtc.dwLowDateTime;
+    uUtc.HighPart = ftUtc.dwHighDateTime;
 
-    // Offset in minutes = (UTC - Local) / 60s
+    ULARGE_INTEGER uLocal = {};
+    uLocal.LowPart = ftLocal.dwLowDateTime;
+    uLocal.HighPart = ftLocal.dwHighDateTime;
+
     LONGLONG diff100ns = static_cast<LONGLONG>(uUtc.QuadPart) - static_cast<LONGLONG>(uLocal.QuadPart);
     LONG effectiveBiasMinutes = static_cast<LONG>(diff100ns / 600000000LL);
 
@@ -105,7 +125,8 @@ DWORD ComputeCurrentDstState(const TIME_ZONE_INFORMATION& tzi) {
 }
 
 DWORD WINAPI Hook_GetDynamicTimeZoneInformation(PDYNAMIC_TIME_ZONE_INFORMATION lpTimeZoneInformation) {
-    if (!lpTimeZoneInformation || !EnsureTargetTZLoaded()) {
+    HookGuard guard;
+    if (!guard.active || !lpTimeZoneInformation || !EnsureTargetTZLoaded()) {
         return g_origGetDynamicTimeZoneInformation(lpTimeZoneInformation);
     }
     *lpTimeZoneInformation = g_targetDTZI;
@@ -124,7 +145,8 @@ DWORD WINAPI Hook_GetDynamicTimeZoneInformation(PDYNAMIC_TIME_ZONE_INFORMATION l
 }
 
 DWORD WINAPI Hook_GetTimeZoneInformation(LPTIME_ZONE_INFORMATION lpTimeZoneInformation) {
-    if (!lpTimeZoneInformation || !EnsureTargetTZLoaded()) {
+    HookGuard guard;
+    if (!guard.active || !lpTimeZoneInformation || !EnsureTargetTZLoaded()) {
         return g_origGetTimeZoneInformation(lpTimeZoneInformation);
     }
     SYSTEMTIME utc = {};
@@ -138,14 +160,16 @@ BOOL WINAPI Hook_GetTimeZoneInformationForYear(
     PDYNAMIC_TIME_ZONE_INFORMATION pdtzi,
     LPTIME_ZONE_INFORMATION ptzi
 ) {
-    if (pdtzi == nullptr && EnsureTargetTZLoaded()) {
+    HookGuard guard;
+    if (guard.active && pdtzi == nullptr && EnsureTargetTZLoaded()) {
         return g_origGetTimeZoneInformationForYear(wYear, &g_targetDTZI, ptzi);
     }
     return g_origGetTimeZoneInformationForYear(wYear, pdtzi, ptzi);
 }
 
 VOID WINAPI Hook_GetLocalTime(LPSYSTEMTIME lpSystemTime) {
-    if (!lpSystemTime || !EnsureTargetTZLoaded()) {
+    HookGuard guard;
+    if (!guard.active || !lpSystemTime || !EnsureTargetTZLoaded()) {
         g_origGetLocalTime(lpSystemTime);
         return;
     }
@@ -165,7 +189,8 @@ BOOL WINAPI Hook_SystemTimeToTzSpecificLocalTime(
     const SYSTEMTIME* lpUniversalTime,
     LPSYSTEMTIME lpLocalTime
 ) {
-    if (lpTimeZoneInformation == nullptr && lpUniversalTime != nullptr && EnsureTargetTZLoaded()) {
+    HookGuard guard;
+    if (guard.active && lpTimeZoneInformation == nullptr && lpUniversalTime != nullptr && EnsureTargetTZLoaded()) {
         TIME_ZONE_INFORMATION tzi = {};
         if (BuildTziForYear(lpUniversalTime->wYear, &tzi)) {
             return g_origSystemTimeToTzSpecificLocalTime(&tzi, lpUniversalTime, lpLocalTime);
@@ -179,7 +204,8 @@ BOOL WINAPI Hook_TzSpecificLocalTimeToSystemTime(
     const SYSTEMTIME* lpLocalTime,
     LPSYSTEMTIME lpUniversalTime
 ) {
-    if (lpTimeZoneInformation == nullptr && lpLocalTime != nullptr && EnsureTargetTZLoaded()) {
+    HookGuard guard;
+    if (guard.active && lpTimeZoneInformation == nullptr && lpLocalTime != nullptr && EnsureTargetTZLoaded()) {
         TIME_ZONE_INFORMATION tzi = {};
         if (BuildTziForYear(lpLocalTime->wYear, &tzi)) {
             return g_origTzSpecificLocalTimeToSystemTime(&tzi, lpLocalTime, lpUniversalTime);
@@ -190,7 +216,6 @@ BOOL WINAPI Hook_TzSpecificLocalTimeToSystemTime(
 
 template <typename T>
 void InstallHookPreferred(LPCSTR procName, LPVOID detour, T* originalOut) {
-    // Prefer kernelbase.dll on modern Windows 10/11 since kernel32 forwards to kernelbase
     if (MH_CreateHookApi(L"kernelbase.dll", procName, detour, reinterpret_cast<LPVOID*>(originalOut)) == MH_OK) {
         return;
     }

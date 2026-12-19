@@ -110,7 +110,13 @@ class ZoneShiftLinuxTests(unittest.TestCase):
         env["TZ"] = "Asia/Dubai"
         proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(5)"], env=env)
         try:
-            detected = read_proc_tz(proc.pid)
+            import time
+            detected = None
+            for _ in range(30):
+                detected = read_proc_tz(proc.pid)
+                if detected == "Asia/Dubai":
+                    break
+                time.sleep(0.05)
             self.assertEqual(detected, "Asia/Dubai")
         finally:
             proc.terminate()

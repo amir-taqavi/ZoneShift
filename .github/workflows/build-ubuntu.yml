@@ -1,0 +1,68 @@
+name: Build Ubuntu Edition
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'linux/**'
+      - '.github/workflows/build-ubuntu.yml'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional GitHub Release tag to attach Ubuntu packages (e.g. v1.0.0)'
+        required: false
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-ubuntu:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Qt6 runtime system libs for headless test & packaging
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libgl1 libegl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 \
+            libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 \
+            libxcb-shape0 libxcb-xinerama0 libdbus-1-3 tzdata
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python dependencies and PyInstaller
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install -r linux/requirements.txt pyinstaller
+
+      - name: Run Ubuntu Tests and Build .deb + Portable Archive
+        run: |
+          chmod +x linux/scripts/build_ubuntu.sh
+          ./linux/scripts/build_ubuntu.sh
+
+      - name: Upload Ubuntu Release Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZoneShift-Ubuntu-amd64
+          path: |
+            linux/build/ZoneShift-Ubuntu-*.deb
+            linux/build/ZoneShift-Linux-x86_64.tar.gz
+
+      - name: Attach Ubuntu Packages to GitHub Release
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ github.event.inputs.release_tag }}"
+          if [[ -z "$TAG" ]]; then TAG="v1.0.0"; fi
+          gh release upload "$TAG" \
+            linux/build/ZoneShift-Ubuntu-amd64.deb \
+            linux/build/ZoneShift-Linux-x86_64.tar.gz \
+            --clobber

@@ -10,3 +10,7 @@ windows/build/
 windows/**/bin/
 windows/**/obj/
 *.user
+linux/build/
+**/__pycache__/
+*.pyc
+.venv/
